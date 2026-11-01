@@ -45,6 +45,25 @@ class JobPaginationTests(unittest.TestCase):
         self.db.execute('update jobs set detected_at = ? where id = ?', (repo.now() - timedelta(days=8), wanted))
         self.assertEqual(repo.paginated_jobs(self.db, modality='remote', days=7)['total'], 0)
 
+    def test_search_finds_company_and_title_before_pagination(self):
+        for n in range(20):
+            self.add(n, company='Other')
+        wanted = self.add(100, company='Acme Software')
+        result = repo.paginated_jobs(self.db, q='  ACME  ', page_size=1)
+        self.assertEqual(result['total'], 1)
+        self.assertEqual(result['items'][0]['id'], wanted)
+        self.assertEqual(repo.paginated_jobs(self.db, q='job 100')['items'][0]['id'], wanted)
+        self.assertEqual(repo.paginated_jobs(self.db, q='Acme', status='solicitada')['total'], 0)
+        self.assertEqual(repo.paginated_jobs(self.db, q='   ')['total'], 21)
+
+    def test_search_treats_wildcards_and_quotes_as_literal_text(self):
+        self.add(1, company='Acme_100%')
+        self.add(2, company='AcmeX100yes')
+        self.add(3, company='Other!')
+        for query in ('_', '%', '!'):
+            self.assertEqual(repo.paginated_jobs(self.db, q=query)['total'], 1)
+        self.assertEqual(repo.paginated_jobs(self.db, q="' OR 1=1 --")['total'], 0)
+
     def test_unknown_location_matches_existing_ui_semantics(self):
         self.add(1, location=None)
         self.add(2, location='San Jose', raw={'location_needs_review': True})
@@ -96,3 +115,7 @@ class JobPaginationTests(unittest.TestCase):
         self.assertEqual(asyncio.run(request('page=0'))[0], 422)
         self.assertEqual(asyncio.run(request('page_size=101'))[0], 422)
         self.assertEqual(asyncio.run(request('modality=invalid'))[0], 422)
+        status, body = asyncio.run(request('q=Job+1'))
+        self.assertEqual((status, body['total']), (200, 1))
+        self.assertEqual(asyncio.run(request('q=doesnotexist'))[1]['total'], 0)
+        self.assertEqual(asyncio.run(request('q=' + 'x' * 201))[0], 422)

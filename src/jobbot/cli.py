@@ -99,6 +99,9 @@ def _serve() -> int:
                 "127.0.0.1",
                 "--port",
                 "8000",
+                "--reload",
+                "--reload-dir",
+                str(project_root / "src"),
             ],
             cwd=project_root,
         )

@@ -104,11 +104,12 @@ def jobs_page(
     source: Optional[str] = Query(None, max_length=100, pattern="^[A-Za-z0-9_:-]+$"),
     modality: Literal["all", "remote", "onsite", "unknown"] = "all",
     days: Optional[int] = Query(None, ge=1, le=3650),
+    q: str = Query("", max_length=200),
     db: Database = Depends(get_db),
 ):
     return repo.paginated_jobs(db, page=page, page_size=page_size,
                               status=status.value if status else None, sort=sort,
-                              min_score=min_score, source=source, modality=modality, days=days)
+                              min_score=min_score, source=source, modality=modality, days=days, q=q)
 
 
 @app.get("/api/jobs/{job_id}", response_model=JobDetail)

@@ -218,9 +218,14 @@ def list_jobs(db: Database, status: str | None = None, limit: int = 50,
 
 
 def paginated_jobs(db: Database, *, page=1, page_size=25, status=None,
-                   sort="score", min_score=0, source=None, modality="all", days=None) -> dict:
+                   sort="score", min_score=0, source=None, modality="all", days=None, q="") -> dict:
     """Filter the full dataset before counting and selecting a stable page."""
     conditions, params = [], []
+    if q.strip():
+        # Search literal substrings: user-entered %/_ are not SQL wildcards.
+        text = q.strip().lower().replace('!', '!!').replace('%', '!%').replace('_', '!_')
+        conditions.append("(lower(coalesce(company, '')) like ? escape '!' or lower(title) like ? escape '!')")
+        params.extend(['%' + text + '%'] * 2)
     if status:
         conditions.append("status = ?")
         params.append(status)

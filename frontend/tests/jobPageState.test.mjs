@@ -46,3 +46,10 @@ test('source aliases, minimum score and modality apply to optimistic updates', (
   assert.equal(matchesPageFilters(job, new URLSearchParams('modality=onsite')), false);
   assert.equal(matchesPageFilters(job, new URLSearchParams('source=getonboard&modality=remote')), true);
 });
+
+test('search remains active during optimistic status changes', () => {
+  const data = { ...job, title: 'Backend Developer', company: 'Acme Software' };
+  assert.equal(matchesPageFilters(data, new URLSearchParams('q=ACME')), true);
+  assert.equal(matchesPageFilters(data, new URLSearchParams('q=developer')), true);
+  assert.equal(matchesPageFilters(data, new URLSearchParams('q=other')), false);
+});

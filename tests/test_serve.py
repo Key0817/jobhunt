@@ -46,6 +46,8 @@ class ServeTests(unittest.TestCase):
             ["-m", "uvicorn", "jobbot.api:app"],
         )
         self.assertIn("vite.js", popen.call_args_list[1].args[0][1])
+        self.assertIn("--reload", popen.call_args_list[0].args[0])
+        self.assertIn("--reload-dir", popen.call_args_list[0].args[0])
         open_browser.assert_called_once_with("http://127.0.0.1:5173")
         self.assertEqual(api_process.returncode, 0)
         self.assertEqual(frontend_process.returncode, 0)

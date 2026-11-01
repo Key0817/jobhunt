@@ -78,6 +78,9 @@ async def main():
                           by_status={s: sum(j['status'] == s for j in jobs) for s in statuses}, weekly_applications=[])
         elif url.path == '/api/jobs/page':
             rows = [j for j in jobs if not query.get('status') or query['status'] == j['status']]
+            if query.get('q') and not state.get('ignore_search'):
+                text = query['q'].strip().lower()
+                rows = [j for j in rows if text in j['title'].lower() or text in j['company'].lower()]
             size = int(query['page_size'])
             pages = max(1, (len(rows)+size-1)//size)
             page = min(int(query['page']), pages)
@@ -179,6 +182,27 @@ async def main():
             await expect(page.get_by_role('button', name='Vacante 055', exact=True)).to_be_visible()
             await expect(page.get_by_label('Orden', exact=False)).to_have_value('score')
             print('OK: returning from a job detail keeps the selected offers page.')
+            await page.get_by_label('Buscar por empresa o título de la oferta').fill('Vacante 055')
+            await expect(page.locator('main article')).to_have_count(1)
+            await expect(page.get_by_role('button', name='Vacante 055', exact=True)).to_be_visible()
+            assert requests[-1][2]['q'] == 'Vacante 055' and requests[-1][2]['page'] == '1'
+            await page.get_by_role('button', name='Limpiar búsqueda', exact=True).click()
+            await expect(page.get_by_role('button', name='Vacante 001', exact=True)).to_be_visible()
+            print('OK: search filters all pages, resets page and clears correctly.')
+            async with page.expect_response(lambda response: '/api/jobs/page?' in response.url and 'q=Empresa' in response.url):
+                await page.get_by_label('Buscar por empresa o título de la oferta').fill('Empresa')
+            await expect(page.get_by_role('status')).to_contain_text('55 ofertas encontradas')
+            await page.get_by_role('button', name='Página siguiente de ofertas').first.click()
+            await expect(page.get_by_role('button', name='Vacante 055', exact=True)).to_be_visible()
+            assert requests[-1][2]['q'] == 'Empresa'
+            state['ignore_search'] = True
+            await page.get_by_label('Buscar por empresa o título de la oferta').fill('Vacante 055')
+            await expect(page.get_by_role('alert')).to_contain_text('La API no está aplicando la búsqueda')
+            await expect(page.locator('main article')).to_have_count(0)
+            state['ignore_search'] = False
+            await page.get_by_role('button', name='Limpiar búsqueda', exact=True).click()
+            await expect(page.get_by_role('button', name='Vacante 001', exact=True)).to_be_visible()
+            print('OK: company search persists across pages; outdated backend cannot show general results as matches.')
             state['reject_cvs_once'] = True
             await page.get_by_role('button', name='Mi Currículum', exact=True).click()
             await expect(page.get_by_role('button', name='Ver y editar', exact=True)).to_be_visible()

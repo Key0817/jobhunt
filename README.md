@@ -12,7 +12,7 @@ La aplicación puede ejecutarse localmente para desarrollo o desplegarse con el 
 - 📬 **Alertas de Gmail con OAuth:** importa las ofertas reconocidas dentro de cada correo de una etiqueta dedicada. Consulta mensajes no leídos, conserva el historial de procesamiento y no modifica su estado de lectura.
 - 🎯 **Ranking explicable:** puntúa cada oferta de 0 a 100 mediante reglas locales sobre puesto, habilidades, experiencia, inglés y antigüedad. Muestra las razones del resultado y permite ajustar las preferencias.
 - 📋 **Seguimiento de candidaturas:** tablero por estados Encontradas, Aplicables, CV listo, Postuladas, Entrevista, Oferta, Rechazadas y Descartadas. Los cambios se realizan con selectores y quedan registrados en el historial.
-- 🔎 **Filtros y paginación:** búsqueda visual por fuente, estado, modalidad, puntuación y fecha de incorporación, con páginas independientes en el tablero y 50 ofertas por página en Ofertas.
+- 🔎 **Búsqueda, filtros y paginación:** encuentra ofertas por empresa o título al escribir (o mediante el botón Buscar o Enter), combinando fuente, estado, modalidad, puntuación y fecha de incorporación. La búsqueda se aplica antes de paginar y se conserva al volver desde un detalle. El tablero tiene páginas independientes y Ofertas muestra 50 resultados por página.
 - ⚡ **Actualizaciones inmediatas:** refleja los cambios de estado sin recargar toda la vista, conserva páginas y filtros al navegar y revierte el cambio si falla el guardado.
 - 📊 **Métricas de candidaturas:** muestra el total de ofertas, incorporaciones recientes, postulaciones, entrevistas, ofertas recibidas y evolución semanal.
 - 📄 **CV personalizado con IA:** utiliza los hechos reales del perfil profesional para generar únicamente el párrafo `{{ perfil }}` de una plantilla DOCX, conservando su contenido fijo y formato.
@@ -122,4 +122,3 @@ Para trabajar con recarga automática del backend, ejecuta en dos terminales des
 # Terminal 2: frontend con HMR
 npm --prefix frontend run dev -- --host 127.0.0.1
 ```
-

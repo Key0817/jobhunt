@@ -2,6 +2,8 @@ import type { Job } from './types';
 
 export interface JobPage { items: Job[]; total: number; page: number; page_size: number; total_pages: number }
 export function matchesPageFilters(job: Job, params: URLSearchParams): boolean {
+  const search = (params.get('q') || '').trim().toLowerCase();
+  if (search && ![job.title, job.company].some(value => (value || '').toLowerCase().includes(search))) return false;
   const source = params.get('source');
   const origins = [job.source, ...(job.origins || []).map(origin => origin.source)];
   if (source && !origins.some(value => value === source || value.startsWith(source + ':') || (source === 'email' && value.endsWith('_email')))) return false;

@@ -1,5 +1,6 @@
 import { useViewState } from './viewCache';
-import { RefreshCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { RefreshCw, Search, X } from 'lucide-react';
 import { STATUSES, STATUS_LABELS } from './types';
 import type { JobStatus } from './types';
 import JobCard from './components/JobCard';
@@ -21,10 +22,21 @@ export default function OffersPage({ source, onSourceChange, onMove, onViewDetai
   const [score, setScore] = useViewState('offers:score', 0);
   const [modality, setModality] = useViewState('offers:modality', 'all');
   const [days, setDays] = useViewState('offers:days', 'all');
+  const [search, setSearch] = useViewState('offers:search', '');
+  const [searchDraft, setSearchDraft] = useState(search);
+  useEffect(() => {
+    if (searchDraft.trim() === search) return;
+    const timer = window.setTimeout(() => {
+      setPage(1);
+      setSearch(searchDraft.trim());
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, search]);
   const query = new URLSearchParams({ page: String(page), page_size: String(pageSize), sort, min_score: String(score), modality });
   if (source !== 'all') query.set('source', source);
   if (status !== 'all') query.set('status', status);
   if (days !== 'all') query.set('days', days);
+  if (search) query.set('q', search);
   const { data, loading, refreshing, error, refresh: load } = useJobPage(query.toString());
   async function move(id: string, target: JobStatus) {
     await onMove(id, target);
@@ -35,6 +47,14 @@ export default function OffersPage({ source, onSourceChange, onMove, onViewDetai
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">Ofertas de empleo</h1><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-dark-700 px-3 py-2 text-sm text-gray-300 disabled:opacity-50"><RefreshCw size={16} className={loading ? 'animate-spin' : ''} />Actualizar ofertas</button></div>
       {source.includes('email') && <EmailImportPanel onRefresh={load} />}
+      <form role="search" onSubmit={event => { event.preventDefault(); changeFilter(() => setSearch(searchDraft.trim())); }} className="mb-5">
+        <label htmlFor="offers-search" className="mb-2 block text-sm text-gray-300">Buscar por empresa o título de la oferta</label>
+        <div className="flex flex-wrap gap-2">
+          <input id="offers-search" type="search" maxLength={200} value={searchDraft} onChange={event => setSearchDraft(event.target.value)} placeholder="Ej.: IBM, desarrollador, soporte técnico…" className="min-w-0 flex-1 rounded-lg border border-dark-700 bg-dark-800 px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-black"><Search size={16} />Buscar</button>
+          {(searchDraft || search) && <button type="button" onClick={() => { setSearchDraft(''); changeFilter(() => setSearch('')); }} className="inline-flex items-center gap-2 rounded-lg border border-dark-700 px-3 py-2 text-sm text-gray-300"><X size={16} />Limpiar búsqueda</button>}
+        </div>
+      </form>
       <div className="mb-6 grid grid-cols-1 gap-4 rounded-xl border border-dark-700 bg-dark-800 p-5 sm:grid-cols-2 xl:grid-cols-3">
         <label className="offers-filter-label">Fuente<select aria-label="Filtrar por fuente" value={source} onChange={e => changeFilter(() => onSourceChange(e.target.value))} className="offers-filter-select mt-2">{SOURCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label className="offers-filter-label">Orden<select value={sort} onChange={e => changeFilter(() => setSort(e.target.value))} className="offers-filter-select mt-2"><option value="recent">Más recientes primero</option><option value="score">Mayor puntuación primero</option></select></label>
@@ -47,7 +67,7 @@ export default function OffersPage({ source, onSourceChange, onMove, onViewDetai
       <p role="status" className="mb-4 text-sm text-gray-400">{loading ? 'Cargando ofertas...' : `${data.total} ofertas encontradas`}</p>
       <Pagination page={data.page} totalPages={data.total_pages} total={data.total} pageSize={data.page_size} loading={loading || refreshing} onPageChange={changePage} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5">{!loading && !error && data.items.map(job => <JobCard key={job.id} job={job} onMove={(id, target) => void move(id, target)} onViewDetail={onViewDetail} />)}</div>
-      {!loading && !error && data.total === 0 && <p className="rounded-xl border border-dashed border-dark-700 p-10 text-center text-gray-400">No hay ofertas con estos filtros. Reduce la puntuación mínima o selecciona otra fuente.</p>}
+      {!loading && !error && data.total === 0 && <p className="rounded-xl border border-dashed border-dark-700 p-10 text-center text-gray-400">No hay ofertas con estos filtros. Prueba otro texto o ajusta los filtros.</p>}
       <Pagination page={data.page} totalPages={data.total_pages} total={data.total} pageSize={data.page_size} loading={loading || refreshing} onPageChange={changePage} />
     </div>
   );

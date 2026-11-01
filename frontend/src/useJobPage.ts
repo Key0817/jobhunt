@@ -53,6 +53,12 @@ export function useJobPage(query: string, refreshToken = 0) {
         const response = await apiFetch(`${API_URL}/api/jobs/page?${query}`, { signal: controller.signal });
         if (!response.ok) throw new Error('No se pudieron cargar las ofertas.');
         const result: JobPage = await response.json();
+        const search = (new URLSearchParams(query).get('q') || '').trim().toLowerCase();
+        if (search && result.items.some(job => ![job.title, job.company].some(value => (value || '').toLowerCase().includes(search)))) {
+          throw new Error(`La API no está aplicando la búsqueda (${API_URL}). ${import.meta.env.DEV
+            ? 'Reinicia el backend local con Ctrl+C y python -m jobbot serve. Si continúa, comprueba que VITE_API_URL apunte al backend de este proyecto.'
+            : 'Reinicia o actualiza el backend y comprueba VITE_API_URL del frontend.'}`);
+        }
         if (!controller.signal.aborted && generation === cacheGeneration()) {
           rememberJobs(result.items); setCached(cacheKey, result); setData(result);
         }
