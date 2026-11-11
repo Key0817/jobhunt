@@ -178,9 +178,9 @@ companies:
   retry_pending: false
 - id: arkoselabs
   name: ArkoseLabs
-  platform: greenhouse
+  platform: ashby
   board_id: arkoselabs
-  careers_url: https://job-boards.greenhouse.io/arkoselabs/
+  careers_url: https://jobs.ashbyhq.com/arkoselabs
   include_global_remote: true
   api_region: us
   enabled: true
