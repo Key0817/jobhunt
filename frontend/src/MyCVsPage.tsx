@@ -6,7 +6,9 @@ import {
   RefreshCw,
   Eye,
   AlertCircle,
+  Search,
 } from 'lucide-react';
+import Pagination from './components/Pagination';
 
 
 
@@ -49,11 +51,19 @@ const FILTER_OPTIONS = [
   { value: 'archived', label: 'Archivados' },
 ];
 
+const PAGE_SIZE = 10;
+
+function normalizeSearch(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 export default function MyCVsPage({ onViewCV }: MyCVsPageProps) {
   const [versions, setVersions] = useState<CVVersion[]>(() => getCached<CVVersion[]>('cvs') || []);
   const [loading, setLoading] = useState(!getCached('cvs'));
   const [error, setError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useViewState('cvs:filter', 'all');
+  const [search, setSearch] = useViewState('cvs:search', '');
+  const [page, setPage] = useViewState('cvs:page', 1);
 
   const loadCVs = useCallback(async () => {
     const generation = cacheGeneration();
@@ -94,9 +104,19 @@ export default function MyCVsPage({ onViewCV }: MyCVsPageProps) {
     setVersions(current => current.map(version => version.id === change.id ? { ...version, ...change } : version));
   }), []);
 
-  const filteredVersions = versions.filter(
-    (cv) => filterStatus === 'all' || cv.status === filterStatus,
-  );
+  const query = normalizeSearch(search.trim());
+  const hasFilters = Boolean(query) || filterStatus !== 'all';
+  const filteredVersions = versions.filter((cv) => {
+    if (filterStatus !== 'all' && cv.status !== filterStatus) return false;
+    if (!query) return true;
+
+    return [cv.job_title || `CV para oferta ${cv.job_id}`, cv.company, cv.profile_key || cv.variant]
+      .some((value) => value && normalizeSearch(value).includes(query));
+  });
+  const totalPages = Math.max(1, Math.ceil(filteredVersions.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageVersions = filteredVersions.slice(start, start + PAGE_SIZE);
 
   const formatDate = (value: string) => {
     const date = new Date(value);
@@ -151,12 +171,30 @@ export default function MyCVsPage({ onViewCV }: MyCVsPageProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h3 className="font-semibold">Versiones generadas</h3>
+      <h3 className="mb-3 font-semibold">Versiones generadas</h3>
+
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <div className="relative w-full sm:w-auto sm:flex-1">
+          <Search aria-hidden="true" size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            aria-label="Buscar currículums por puesto, empresa o perfil"
+            placeholder="Buscar por puesto, empresa o perfil…"
+            className="w-full rounded-lg border border-dark-700 bg-dark-800 py-2 pr-3 pl-9 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
 
         <select
           value={filterStatus}
-          onChange={(event) => setFilterStatus(event.target.value)}
+          onChange={(event) => {
+            setFilterStatus(event.target.value);
+            setPage(1);
+          }}
           className="status-select min-w-48"
           aria-label="Filtrar currículums por estado"
         >
@@ -181,6 +219,18 @@ export default function MyCVsPage({ onViewCV }: MyCVsPageProps) {
         </div>
       )}
 
+      {!loading && filteredVersions.length > 0 && (
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          total={filteredVersions.length}
+          pageSize={PAGE_SIZE}
+          loading={loading}
+          onPageChange={setPage}
+          label="currículums"
+        />
+      )}
+
       {loading ? (
         <p className="text-sm text-gray-400 py-8">
           Cargando currículums…
@@ -188,14 +238,18 @@ export default function MyCVsPage({ onViewCV }: MyCVsPageProps) {
       ) : filteredVersions.length === 0 ? (
         <div className="border border-dashed border-dark-700 rounded-xl py-14 px-4 text-center">
           <FileText size={32} className="mx-auto mb-3 text-gray-500" />
-          <p className="font-semibold">No hay currículums para mostrar</p>
+          <p className="font-semibold" role="status">
+            {hasFilters ? 'No se encontraron currículums' : 'No hay currículums para mostrar'}
+          </p>
           <p className="text-sm text-gray-400 mt-1">
-            Generá un CV desde el detalle de una oferta y aparecerá aquí.
+            {hasFilters
+              ? 'Probá con otra búsqueda o cambiá el filtro de estado.'
+              : 'Generá un CV desde el detalle de una oferta y aparecerá aquí.'}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          {filteredVersions.map((cv) => (
+          {pageVersions.map((cv) => (
             <article
               key={cv.id}
               className="bg-dark-800 border border-dark-700 rounded-xl p-5"
