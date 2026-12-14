@@ -116,6 +116,8 @@ def parse_date(value) -> datetime | None:
 
 
 class CompanySource(Source):
+    retry_backoff_base = 1
+
     def __init__(self, company: Company, fetch_json=None, sleep=time.sleep,
                  clock=time.monotonic, max_runtime: float = 45):
         self.company = company
@@ -162,7 +164,7 @@ class CompanySource(Source):
                 if attempt == 2:
                     raise
                 last_error, retry_after = exc, None
-            delay = 2 ** attempt + random.uniform(0, 0.25)
+            delay = self.retry_backoff_base * (2 ** attempt) + random.uniform(0, 0.25)
             if retry_after:
                 try:
                     delay = max(delay, float(retry_after))

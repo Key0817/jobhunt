@@ -11,6 +11,9 @@ from .getonboard import html_to_text
 class WorkdaySource(CompanySource):
     PAGE_SIZE = 20
     MAX_PAGES = 15
+    # Workday applies per-client rate limits across its career boards. Back off
+    # longer than the generic ATS retry so repeated boards do not keep hitting 429.
+    retry_backoff_base = 4
 
     @property
     def root(self):
